@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Soğutmalı Alt Kapak</title>
+<meta name="claude:search" content="Interactive 3D model of a custom aluminium bottom cover with two hidden thin fans for a 13-inch laptop, derived from a hand sketch. Rotate it, switch to front, rear, side and bottom cameras, hide or ghost the cover, explode the parts, watch blue intake and red exhaust airflow, and adjust front and rear thickness and recess depth with live dimension checks. Sky-blue aluminium on a dark studio stage with a side-profile drawing, like a CAD viewer or product configurator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* VOICE work: an engineering concept review, calm and exact
+   IDEA a CAD viewer on a machinist's bench: the part itself, live, with its numbers beside it
+   PICTURE the 3D laptop with the new sky-blue cover, airflow streaming through it
+   COLOUR white ground, deep slate stage, sky-blue aluminium, sketch blue for cold air, sketch red for hot
+   TYPE Inter for everything, weights for hierarchy
+   LAYOUT laptop: stage 2/3 + control column; below, profile drawing and the reading of the sketch. Phone: title, stage, controls */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1116);--ink:light-dark(#10161c,#e7edf3);--mute:light-dark(#56616c,#9aa7b3);--line:light-dark(#dfe5ea,#24303b);--panel:light-dark(#f4f7f9,#121a22);--sky:#b9cbdb;--skyd:light-dark(#6f8aa3,#8fb0cc);--cold:#3f9dff;--hot:#ff4a68;--stage:#141e28}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.wrap{max-width:1320px;margin:0 auto}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0 0 8px;font-weight:700;text-wrap:balance}
+h2{font-size:22px;line-height:1.2;letter-spacing:-.01em;margin:0 0 12px;font-weight:650}
+h3{font-size:16px;margin:0 0 8px;font-weight:650}
+p{margin:0 0 10px}
+.lede{color:var(--mute);max-width:70ch;margin:0}
+.studio{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
+.stage{position:relative;height:min(74vh,700px);min-height:380px;border-radius:18px;overflow:hidden;background:radial-gradient(120% 90% at 50% 20%,#24384a 0%,#141e28 55%,#0c131a 100%)}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:#c9d6e2;font-size:15px}
+.legend{position:absolute;left:14px;top:12px;display:flex;gap:14px;flex-wrap:wrap;color:#e3ebf2;font-size:13px;pointer-events:none}
+.legend span{display:inline-flex;align-items:center;gap:6px;background:#0d151dcc;padding:4px 10px;border-radius:99px}
+.legend i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.views{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:4px;padding:4px;background:#0d151dd9;border-radius:12px;max-width:calc(100% - 24px);overflow-x:auto}
+.views button{appearance:none;border:0;background:transparent;color:#dbe5ee;font:500 14px Inter,system-ui,sans-serif;min-height:38px;padding:0 12px;border-radius:9px;cursor:pointer;white-space:nowrap}
+.views button:hover{background:#ffffff1a}
+.views button[aria-pressed=true]{background:var(--sky);color:#0d1720}
+.hint{position:absolute;right:14px;top:12px;color:#9fb1c2;font-size:13px;pointer-events:none}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px}
+.grp{padding-bottom:16px;margin-bottom:16px;border-bottom:1px solid var(--line)}
+.grp:last-child{border:0;margin:0;padding:0}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:15px}
+.row output{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+input[type=range]{width:100%;height:32px;margin:2px 0 8px;background:transparent;appearance:none;-webkit-appearance:none;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:6px;background:linear-gradient(90deg,var(--skyd) var(--p,50%),var(--line) var(--p,50%))}
+input[type=range]::-moz-range-track{height:6px;border-radius:6px;background:var(--line)}
+input[type=range]::-moz-range-progress{height:6px;border-radius:6px;background:var(--skyd)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-8px;border-radius:50%;background:#fff;border:2px solid var(--skyd);box-shadow:0 1px 3px #0003}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#fff;border:2px solid var(--skyd)}
+input:focus-visible,button:focus-visible{outline:2px solid var(--cold);outline-offset:2px}
+.seg{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:11px;padding:3px;gap:3px;margin:6px 0 10px}
+.seg button{flex:1;appearance:none;border:0;background:transparent;color:var(--ink);font:500 14px Inter,system-ui,sans-serif;min-height:38px;border-radius:8px;cursor:pointer;padding:0 6px}
+.seg button[aria-pressed=true]{background:var(--sky);color:#0d1720}
+.chk{display:flex;align-items:center;gap:10px;min-height:40px;font-size:15px;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:#6f8aa3}
+.note{font-size:13px;color:var(--mute);margin:2px 0 0;min-height:1.5em}
+.note.warn{color:light-dark(#b4232f,#ff8a96)}
+.btn{appearance:none;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:500 14px Inter,system-ui,sans-serif;min-height:40px;padding:0 14px;border-radius:10px;cursor:pointer;margin-top:6px}
+.btn:hover{border-color:var(--skyd)}
+dl{display:grid;grid-template-columns:auto auto;gap:4px 12px;margin:0;font-size:14px}
+dt{color:var(--mute)}
+dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+dd.ok::after{content:" ✓";color:#2f9e63}
+dd.bad{color:light-dark(#b4232f,#ff8a96)}
+.prof{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;align-items:start}
+.fig{position:relative;height:300px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px Inter,system-ui,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+.cap{font-size:14px;color:var(--mute)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px}
+ol.read{margin:0;padding-left:1.2em}
+ol.read li{margin-bottom:8px}
+ol.read b{font-weight:600}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px 8px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute)}
+td:last-child{color:var(--mute)}
+.foot{font-size:13px;color:var(--mute)}
+@media(max-width:980px){.studio{grid-template-columns:minmax(0,1fr)}.prof{grid-template-columns:minmax(0,1fr)}.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.stage{height:62vh;min-height:340px;border-radius:14px}.hint{display:none}.views button{padding:0 9px;font-size:13px}table{font-size:13px}}
+</style>
+</head>
+<body>
+<header class="band" style="padding-bottom:16px">
+  <div class="wrap">
+    <h1>Aktif soğutmalı alt kapak</h1>
+    <p class="lede">13 inç MacBook Air (M5) için, el çizimi taslaktan çıkarılmış parametrik model. Ekran, klavye, anakart ve üst kasa orijinal kalıyor; yalnızca alt kapak yeniden tasarlandı. Tüm ölçüler mm cinsinden.</p>
+  </div>
+</header>
+
+<main class="band" style="padding-top:0">
+  <div class="wrap studio">
+    <div class="stage" id="stage">
+      <div class="load" id="load">3D model yükleniyor…</div>
+      <div class="legend"><span><i style="background:var(--cold)"></i>Soğuk hava (menteşe emişi)</span><span><i style="background:var(--hot)"></i>Sıcak hava (yan tahliye)</span></div>
+      <div class="hint">Sürükle: döndür, tekerlek: yakınlaştır, sağ tık: kaydır</div>
+      <div class="views" id="views" role="group" aria-label="Kamera açısı">
+        <button data-v="iso" aria-pressed="true">3/4 alt</button>
+        <button data-v="front">Ön</button>
+        <button data-v="rear">Arka</button>
+        <button data-v="left">Sol yan</button>
+        <button data-v="right">Sağ yan</button>
+        <button data-v="bottom">Alt</button>
+      </div>
+    </div>
+
+    <aside class="panel" aria-label="Ayarlar">
+      <div class="grp">
+        <h3>Görünüm</h3>
+        <div class="seg" id="coverMode" role="group" aria-label="Alt kapak">
+          <button data-m="solid" aria-pressed="true">Kapak açık</button>
+          <button data-m="ghost">Şeffaf</button>
+          <button data-m="hidden">Gizli</button>
+        </div>
+        <label class="chk"><input type="checkbox" id="flow" checked> Hava akışı animasyonu</label>
+        <label class="chk"><input type="checkbox" id="explode"> Patlatılmış görünüm</label>
+        <div class="row"><label for="lid">Ekran açısı</label><output id="lidO"></output></div>
+        <input type="range" id="lid" min="0" max="130" step="1" value="110">
+      </div>
+
+      <div class="grp">
+        <h3>Kapak geometrisi</h3>
+        <div class="row"><label for="tf">Ön kalınlık</label><output id="tfO"></output></div>
+        <input type="range" id="tf" min="1.5" max="5" step="0.1" value="3">
+        <div class="row"><label for="tr">Arka kalınlık</label><output id="trO"></output></div>
+        <input type="range" id="tr" min="4" max="12" step="0.1" value="8.5">
+        <div class="row"><label for="dp">Girinti derinliği</label><output id="dpO"></output></div>
+        <input type="range" id="dp" min="0.4" max="3.5" step="0.1" value="1.8">
+        <p class="note" id="note"></p>
+        <div class="row" style="margin-top:8px"><span>Sıcak hava çıkışı</span></div>
+        <div class="seg" id="side" role="group" aria-label="Tahliye tarafı">
+          <button data-s="1" aria-pressed="true">Jak tarafı (taslak)</button>
+          <button data-s="-1">MagSafe tarafı</button>
+        </div>
+        <button class="btn" id="reset" type="button">Varsayılana dön</button>
+      </div>
+
+      <div class="grp">
+        <h3>Canlı ölçüler</h3>
+        <dl>
+          <dt>Toplam kalınlık, ön</dt><dd id="rFront"></dd>
+          <dt>Toplam kalınlık, arka</dt><dd id="rRear"></dd>
+          <dt>Orijinal gövde</dt><dd>11.3 mm</dd>
+          <dt>Masa eğimi</dt><dd id="rTilt"></dd>
+          <dt>Fan istifi (gereken 4.1)</dt><dd id="rFan"></dd>
+          <dt>Kavite boşluğu ön / orta / arka</dt><dd id="rCav"></dd>
+          <dt>Girinti alanı</dt><dd id="rArea"></dd>
+          <dt>Kapak kütlesi (Al, tahmin)</dt><dd id="rMass"></dd>
+        </dl>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<section class="band" style="padding-top:8px">
+  <div class="wrap prof">
+    <div>
+      <h2>Orta eksenden boyuna kesit</h2>
+      <div class="fig" id="profFig"><svg id="prof" role="img" aria-label="Alt kapağın boyuna kesiti"></svg></div>
+      <p class="cap" style="margin-top:8px">Dikey ölçek 4 kat büyütüldü. Dolu alan girintinin ortasından geçen kesit; kesikli çizgi yan çerçevenin alt yüzü. Solda ön, sağda menteşe.</p>
+    </div>
+    <div>
+      <h3>Kesit neyi gösteriyor</h3>
+      <p class="cap">Kama, arkada fanlara yer açarken önde bilek tarafını ince tutuyor. Girinti tabanı çerçeveye paralel. Bu yüzden ön kenardaki ince et, girinti derinliğinin üst sınırını belirliyor; fanların ön kenarındaki yükseklik de ikinci sınırı.</p>
+      <p class="cap">Arka ve yan sınırları kaydırıcılar zorluyor. Fiziksel olarak sığmayan bir değer seçilirse otomatik olarak geri çekiliyor ve nedeni kaydırıcıların altında yazıyor.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:8px">
+  <div class="wrap two">
+    <div>
+      <h2>Taslaktan okunanlar</h2>
+      <ol class="read">
+        <li><b>Alttan görünüm, menteşe üstte.</b> Bu yönde çizimin solu cihazın sağ kenarına denk geliyor; kulaklık jakı da orada. "Sol yandan tahliye" bu yüzden jak tarafına yerleştirildi. Karşı taraf için anahtar var.</li>
+        <li><b>U girinti menteşeye açık.</b> Sol, ön ve sağda yüksek çerçeve var; orta taban menteşe kenarına kadar uzanıyor. Masada bu açıklık, soğuk havayı arka emişe taşıyan bir kanal gibi çalışıyor.</li>
+        <li><b>Arka kenarda yarıklar,</b> çizimdeki gibi tahliye tarafındaki yarıda. Hem arkadan hem alttan görünüyorlar.</li>
+        <li><b>Sol üstteki huni</b> girintinin arka köşesinden yan kenara giden tahliye kanalı. Ayakla girinti arasındaki kalın çerçevenin içinde bakır kanatçık bloğu olarak modellendi.</li>
+        <li><b>Üç gri çizgi</b> emiş plenumunun panjurları olarak yorumlandı (varsayım). Soğuk havanın bir kısmı buradan kaviteye geçiyor.</li>
+        <li><b>Kırmızı kıvrık oklar,</b> kavitede anakart ve batarya altını süpürüp fanlara dönen ılık hava.</li>
+        <li><b>Dört yuvarlak ayak</b> çerçeve köşelerinde. Eşit yükseklikte oldukları için kama, cihazı masada kendiliğinden eğiyor.</li>
+        <li><b>Açık laptop çizimi:</b> önde ince, arkada kalın taban; soğuk hava menteşe arkasından giriyor, sıcak hava arka yan köşeden çıkıyor.</li>
+      </ol>
+    </div>
+    <div>
+      <h2>Varsayımlar</h2>
+      <div class="scroll">
+      <table>
+        <thead><tr><th>Konu</th><th>Değer</th><th>Dayanak</th></tr></thead>
+        <tbody>
+          <tr><td>Dış ölçüler</td><td>304.1 × 215 × 11.3</td><td>M2–M4 13" Air kasası; M5'in aynı olduğu varsayıldı</td></tr>
+          <tr><td>Plan köşe yarıçapı</td><td>11</td><td>tahmin</td></tr>
+          <tr><td>Ekran kapağı / üst kasa / eski alt kapak</td><td>4.0 / 6.5 / 0.8</td><td>toplam 11.3'e göre bölüştürüldü</td></tr>
+          <tr><td>Fan</td><td>2 × 46 × 46 × 3.0 radyal, çift emişli</td><td>3 mm sınıfı ince fan; ürün seçilmedi</td></tr>
+          <tr><td>Fan boşlukları</td><td>altta 0.3, üstte 0.8 emiş</td><td>tahmin</td></tr>
+          <tr><td>SoC konumu</td><td>orta eksen, menteşeden ~62</td><td>iç yerleşim yayımlanmadı</td></tr>
+          <tr><td>Isı yolu</td><td>termal ped → bakır kaide → Ø2.2 ısı borusu → kanatçık</td><td>SoC'nin alt kapağa bakan yüzü doğrulanmalı</td></tr>
+          <tr><td>Kapak malzemesi</td><td>Al 6061 CNC, taban 0.8, çevre duvarı 1.4</td><td>tahmin</td></tr>
+          <tr><td>Çerçeve genişliği</td><td>yan 34, ön 32</td><td>taslaktan oranlandı</td></tr>
+          <tr><td>Ayaklar</td><td>Ø15 × 1.0</td><td>taslaktan oranlandı</td></tr>
+          <tr><td>Port konumları</td><td>yaklaşık</td><td>görsel referans</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="foot" style="margin-top:12px">Modelde gösterilmeyen konu: MacBook Air'de fan konnektörü yok. Fanların beslemesi ve kontrolü (sıcaklık sensörü, küçük bir denetleyici, güç hattı) ayrı bir çözüm gerektiriyor.</p>
+    </div>
+  </div>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const stage=$('#stage');
+if(!window.THREE||!THREE.OrbitControls){ $('#load').textContent='3D kitaplığı yüklenemedi. Sayfayı yenileyin.'; throw new Error('three missing'); }
+
+/* ---------- fixed dimensions (mm) ---------- */
+const W=304.1, D=215, RC=11, TOPC=6.5, LIDH=4.0, OLDPLATE=0.8, ORIG=11.3;
+const WALL=0.8, LIP=1.4, RIM_S=34, RIM_F=32, RR=20, RW=4;
+const FAN_S=46, FAN_H=3.0, CL=0.3, TOPGAP=0.8, NEED=CL+FAN_H+TOPGAP;
+const FZ=-70, FANX=[35,82], ZF=FZ+FAN_S/2; // fan front edge z
+const DEF={tf:3,tr:8.5,d:1.8,lid:110,side:1,cover:'solid',flow:true,explode:false};
+let P=Object.assign({},DEF);
+try{const s=JSON.parse(localStorage.getItem('cooling-cover-v1')||'null'); if(s) for(const k of ['tf','tr','d','lid','side']) if(typeof s[k]==='number') P[k]=s[k];}catch(e){}
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+if(reduce) P.flow=false;
+
+/* ---------- shape functions ---------- */
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const sm=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
+const lerp=(a,b,t)=>a+(b-a)*t;
+function sdRR(px,pz,hx,hz,r){const qx=Math.abs(px)-hx+r,qz=Math.abs(pz)-hz+r;return Math.hypot(Math.max(qx,0),Math.max(qz,0))+Math.min(Math.max(qx,qz),0)-r;}
+const T=z=>P.tf+(P.tr-P.tf)*((D/2-z)/D);
+const RZ0=-D/2-60, RZ1=D/2-RIM_F, RCZ=(RZ0+RZ1)/2, RHZ=(RZ1-RZ0)/2, RHX=W/2-RIM_S;
+const rec=(x,z)=>sm((-sdRR(x,z-RCZ,RHX,RHZ,RR)+RW/2)/RW);
+const dOut=(x,z)=>-sdRR(x,z,W/2,D/2,RC);
+function hb(x,z){const t=T(z)-P.d*rec(x,z);let y=-t;const rb=Math.min(2,0.45*t),q=dOut(x,z);if(q<rb){const u=rb-q;y+=rb-Math.sqrt(Math.max(rb*rb-u*u,0));}return y;}
+const floorIn=(x,z)=>-(T(z)-P.d*rec(x,z))+WALL;
+function hi(x,z){const q=dOut(x,z),f=floorIn(x,z);if(q<=LIP)return 0;if(q<LIP+1.2)return lerp(0,f,sm((q-LIP)/1.2));return f;}
+const yTop=z=>-(T(z)-P.d)+WALL+CL+FAN_H;
+const yFanC=z=>-(T(z)-P.d)+WALL+CL+FAN_H/2;
+const alpha=()=>Math.atan((P.tr-P.tf)/D);
+
+function limits(){
+  const u=(D/2-ZF)/D;
+  const trMin=P.tf+Math.max(0,(0.4+WALL+NEED-P.tf))/u;
+  let msg='';
+  if(P.tr<trMin){P.tr=Math.ceil(trMin*10)/10;msg='Arka kalınlık, fanların sığması için '+P.tr.toFixed(1)+' mm\'ye çıkarıldı.';}
+  if(P.tr<P.tf+0.5){P.tr=+(P.tf+0.5).toFixed(1);msg='Arka, önden en az 0.5 mm kalın olmalı (kama).';}
+  const dFront=P.tf-WALL-0.2, dFan=T(ZF)-WALL-NEED, dMax=Math.floor(Math.min(dFront,dFan)*10)/10;
+  if(P.d>dMax){P.d=Math.max(0.4,dMax);msg='Girinti en fazla '+dMax.toFixed(1)+' mm olabilir: '+(dFront<dFan?'ön kenarda 0.8 mm taban + 0.2 mm pay kalmalı.':'fanın ön kenarında 4.1 mm istif yüksekliği gerekiyor.');}
+  return {dMax,msg};
+}
+
+/* ---------- renderer / scene ---------- */
+let renderer;
+try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});}catch(e){$('#load').textContent='Bu tarayıcıda WebGL açılamadı.';throw e;}
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.outputEncoding=THREE.sRGBEncoding;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=0.95;
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+stage.prepend(renderer.domElement);
+$('#load').remove();
+const scene=new THREE.Scene();
+const pm=new THREE.PMREMGenerator(renderer);
+scene.environment=pm.fromScene(new THREE.RoomEnvironment(),0.04).texture;
+const camera=new THREE.PerspectiveCamera(30,1,1,6000);
+const controls=new THREE.OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;controls.minDistance=90;controls.maxDistance=1800;
+const sun=new THREE.DirectionalLight(0xffffff,1.1);
+sun.position.set(220,480,260);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-320,right:320,top:320,bottom:-320,near:10,far:1400});
+sun.shadow.bias=-0.0004;scene.add(sun);
+const under=new THREE.DirectionalLight(0xcfe3ff,0.45);under.position.set(-200,-320,-160);scene.add(under);
+scene.add(new THREE.HemisphereLight(0xdfeeff,0x1a2530,0.35));
+const desk=new THREE.Mesh(new THREE.PlaneGeometry(2400,2400),new THREE.ShadowMaterial({opacity:0.32}));
+desk.rotation.x=-Math.PI/2;desk.receiveShadow=true;scene.add(desk);
+
+/* ---------- materials ---------- */
+const M={
+  alu:new THREE.MeshPhysicalMaterial({color:0x96b4d0,metalness:0.55,roughness:0.4,clearcoat:0.15,clearcoatRoughness:0.5}),
+  cover:new THREE.MeshPhysicalMaterial({color:0x92b1ce,metalness:0.55,roughness:0.44,clearcoat:0.1,side:THREE.DoubleSide}),
+  slot:new THREE.MeshStandardMaterial({color:0x0b1015,roughness:0.85,metalness:0.2}),
+  key:new THREE.MeshStandardMaterial({color:0x1f2328,roughness:0.75}),
+  pad:new THREE.MeshPhysicalMaterial({color:0xaec3d6,metalness:0.4,roughness:0.25,clearcoat:0.6}),
+  rubber:new THREE.MeshStandardMaterial({color:0x2a2f35,roughness:0.95}),
+  pcb:new THREE.MeshStandardMaterial({color:0x1f3a2d,roughness:0.7}),
+  chip:new THREE.MeshStandardMaterial({color:0x9aa3ad,metalness:0.8,roughness:0.3}),
+  batt:new THREE.MeshStandardMaterial({color:0x1d2228,metalness:0.3,roughness:0.55}),
+  spk:new THREE.MeshStandardMaterial({color:0x434a53,roughness:0.6}),
+  fan:new THREE.MeshStandardMaterial({color:0x2b3138,metalness:0.35,roughness:0.55,side:THREE.DoubleSide}),
+  blade:new THREE.MeshStandardMaterial({color:0x3c4652,roughness:0.5}),
+  cu:new THREE.MeshStandardMaterial({color:0xd08455,metalness:0.85,roughness:0.32}),
+  duct:new THREE.MeshStandardMaterial({color:0x4a5561,roughness:0.6,metalness:0.2}),
+  tpad:new THREE.MeshStandardMaterial({color:0x8f99a3,roughness:0.9}),
+  port:new THREE.MeshStandardMaterial({color:0x14181c,roughness:0.6}),
+  bezel:new THREE.MeshStandardMaterial({color:0x07090b,roughness:0.3,metalness:0.2})
+};
+const unitBox=new THREE.BoxGeometry(1,1,1);
+function box(w,h,d,mat,x,y,z){const m=new THREE.Mesh(unitBox,mat);m.scale.set(w,h,d);m.position.set(x,y,z);m.castShadow=true;return m;}
+function rrShape(w,h,r,path){const p=path||new THREE.Shape(),x=-w/2,y=-h/2;p.moveTo(x+r,y);p.lineTo(x+w-r,y);p.absarc(x+w-r,y+r,r,-Math.PI/2,0,false);p.lineTo(x+w,y+h-r);p.absarc(x+w-r,y+h-r,r,0,Math.PI/2,false);p.lineTo(x+r,y+h);p.absarc(x+r,y+h-r,r,Math.PI/2,Math.PI,false);p.lineTo(x,y+r);p.absarc(x+r,y+r,r,Math.PI,1.5*Math.PI,false);return p;}
+
+/* ---------- assembly hierarchy ---------- */
+const laptop=new THREE.Group();scene.add(laptop);
+const topG=new THREE.Group(), intG=new THREE.Group(), coverG=new THREE.Group(), coolG=new THREE.Group(), lidG=new THREE.Group(), flowG=new THREE.Group();
+laptop.add(topG,intG,coverG,coolG,lidG,flowG);
+
+/* top case: open-bottom shell so internals show when the cover is hidden */
+{
+  const ring=rrShape(W,D,RC);ring.holes.push(rrShape(W-2.4,D-2.4,RC-1.2,new THREE.Path()));
+  const g1=new THREE.ExtrudeGeometry(ring,{depth:TOPC-0.8,bevelEnabled:false,curveSegments:16});g1.rotateX(-Math.PI/2);
+  const m1=new THREE.Mesh(g1,M.alu);m1.castShadow=true;topG.add(m1);
+  const g2=new THREE.ExtrudeGeometry(rrShape(W-0.8,D-0.8,RC-0.4),{depth:0.01,bevelEnabled:true,bevelThickness:0.4,bevelSize:0.4,bevelSegments:3,curveSegments:16});g2.rotateX(-Math.PI/2);
+  const m2=new THREE.Mesh(g2,M.alu);m2.position.y=TOPC-0.41;m2.castShadow=true;topG.add(m2);
+  // keyboard (U = 18.5 mm pitch)
+  const rows=[[1.5,...Array(12).fill(1),1],[...Array(13).fill(1),1.5],[1.5,...Array(12).fill(1),1],[1.8,...Array(11).fill(1),1.7],[2.3,...Array(10).fill(1),2.2],[1,1,1,1.25,5,1.25,1,1,1,1]];
+  const U=18.5,keys=[];const rz=[-80,-63,-44.5,-26,-7.5,11];
+  rows.forEach((r,ri)=>{const tot=r.reduce((a,b)=>a+b,0)*U;let x=-tot/2;r.forEach(w=>{keys.push({x:x+w*U/2,z:rz[ri],w:w*U-2.6,d:ri===0?8.5:15.9});x+=w*U;});});
+  const km=new THREE.InstancedMesh(unitBox,M.key,keys.length);const mm=new THREE.Matrix4();
+  keys.forEach((k,i)=>{mm.compose(new THREE.Vector3(k.x,TOPC+0.02,k.z),new THREE.Quaternion(),new THREE.Vector3(k.w,0.5,k.d));km.setMatrixAt(i,mm);});
+  topG.add(km);
+  const tp=new THREE.Mesh(new THREE.ExtrudeGeometry(rrShape(134,82,4),{depth:0.06,bevelEnabled:false}),M.pad);tp.geometry.rotateX(-Math.PI/2);tp.position.set(0,TOPC+0.01,60);topG.add(tp);
+  // ports (approximate): jack on +X, MagSafe and two USB-C on -X
+  const jack=new THREE.Mesh(new THREE.CylinderGeometry(1.75,1.75,1.2,24),M.port);jack.rotation.z=Math.PI/2;jack.position.set(W/2-0.5,3.3,-92);topG.add(jack);
+  topG.add(box(1.2,2.4,9.2,M.port,-W/2+0.5,3.2,-92),box(1.2,2.6,8.8,M.port,-W/2+0.5,3.2,-76),box(1.2,2.6,8.8,M.port,-W/2+0.5,3.2,-63));
+}
+/* internals (original, above the mating plane y=0) */
+{
+  intG.add(box(140,0.8,64,M.pcb,0,1.6,-72));
+  intG.add(box(20,1.0,20,M.chip,0,0.7,-62));
+  intG.add(box(64,3.6,132,M.batt,-109,2.1,30),box(64,3.6,132,M.batt,109,2.1,30),box(70,3.6,50,M.batt,-37.5,2.1,-10),box(70,3.6,50,M.batt,37.5,2.1,-10));
+  intG.add(box(124,3.0,76,M.spk,0,2.6,60));
+  intG.add(box(42,4.2,56,M.spk,-120,2.4,-75),box(42,4.2,56,M.spk,120,2.4,-75));
+}
+/* lid with display */
+const lidMesh=(()=>{
+  const g=new THREE.ExtrudeGeometry(rrShape(W-1.6,D-1.6,RC-0.8),{depth:LIDH-1.6,bevelEnabled:true,bevelThickness:0.8,bevelSize:0.8,bevelSegments:3,curveSegments:16});g.rotateX(-Math.PI/2);
+  const m=new THREE.Mesh(g,M.alu);m.position.set(0,-LIDH/2+0.8,D/2-2);m.castShadow=true;return m;})();
+lidG.add(lidMesh);
+{
+  const c=document.createElement('canvas');c.width=640;c.height=440;const x=c.getContext('2d');
+  const gr=x.createLinearGradient(0,0,640,440);gr.addColorStop(0,'#123a6b');gr.addColorStop(0.55,'#3f87c9');gr.addColorStop(1,'#bfe0f5');x.fillStyle=gr;x.fillRect(0,0,640,440);
+  for(let i=0;i<5;i++){x.beginPath();x.moveTo(0,260+i*28);x.bezierCurveTo(200,180+i*30,420,360+i*14,640,230+i*26);x.strokeStyle='rgba(255,255,255,'+(0.08+i*0.03)+')';x.lineWidth=18;x.stroke();}
+  const tex=new THREE.CanvasTexture(c);tex.encoding=THREE.sRGBEncoding;
+  const bz=new THREE.Mesh(new THREE.PlaneGeometry(W-4,D-4),M.bezel);bz.rotation.x=Math.PI/2;bz.position.set(0,-LIDH/2-0.02,D/2-2);lidG.add(bz);
+  const sc=new THREE.Mesh(new THREE.PlaneGeometry(W-14,D-22),new THREE.MeshBasicMaterial({map:tex,toneMapped:false}));sc.rotation.x=Math.PI/2;sc.rotation.z=Math.PI;sc.position.set(0,-LIDH/2-0.04,D/2-2+4);lidG.add(sc);
+}
+const LID_PIV=new THREE.Vector3(0,TOPC+LIDH/2,-D/2+2);
+
+/* ---------- the new cover: structured grid mapped into the rounded outline ---------- */
+function axis(L,dense){const a=[-L/2];let x=-L/2;for(;;){const e=Math.min(x+L/2,L/2-x);let st=e<6?0.5:1.6;for(const c of dense)if(Math.abs(Math.abs(x)-c)<4)st=Math.min(st,0.6);x+=st;if(x>=L/2-0.25)break;a.push(x);}a.push(L/2);return a;}
+const xs=axis(W,[RHX]), zs=axis(D,[RZ1]);
+const NX=xs.length, NZ=zs.length, NV=NX*NZ;
+const gx=new Float32Array(NV), gz=new Float32Array(NV);
+for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++){let x=xs[i],z=zs[j];const cx=W/2-RC,cz=D/2-RC,ax=Math.abs(x),az=Math.abs(z);
+  if(ax>cx&&az>cz){const a=(ax-cx)/RC,b=(az-cz)/RC;x=Math.sign(x)*(cx+a*Math.sqrt(1-b*b/2)*RC);z=Math.sign(z)*(cz+b*Math.sqrt(1-a*a/2)*RC);}
+  gx[j*NX+i]=x;gz[j*NX+i]=z;}
+const idxOut=[],idxIn=[];
+for(let j=0;j<NZ-1;j++)for(let i=0;i<NX-1;i++){const a=j*NX+i,b=a+1,c=a+NX,d=c+1;idxOut.push(a,b,c,b,d,c);idxIn.push(a,c,b,b,c,d);}
+const bnd=[];for(let i=0;i<NX;i++)bnd.push(i);for(let j=1;j<NZ;j++)bnd.push(j*NX+NX-1);for(let i=NX-2;i>=0;i--)bnd.push((NZ-1)*NX+i);for(let j=NZ-2;j>0;j--)bnd.push(j*NX);
+const NB=bnd.length;
+function mkGeo(n,idx){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3),3));g.setIndex(idx);return g;}
+const geoOut=mkGeo(NV,idxOut), geoIn=mkGeo(NV,idxIn);
+const sIdx=[];for(let k=0;k<NB;k++){const k2=(k+1)%NB;sIdx.push(2*k,2*k2,2*k+1,2*k2,2*k2+1,2*k+1);}
+const geoSide=mkGeo(NB*2,sIdx);
+const outMesh=new THREE.Mesh(geoOut,M.cover), inMesh=new THREE.Mesh(geoIn,M.cover), sideMesh=new THREE.Mesh(geoSide,M.cover);
+[outMesh,inMesh,sideMesh].forEach(m=>{m.castShadow=true;m.receiveShadow=true;coverG.add(m);});
+const slotsG=new THREE.Group(), feetG=new THREE.Group();coverG.add(slotsG,feetG);
+let mass=0;
+const footGeo=new THREE.CylinderGeometry(7.5,7.5,1,32);
+function buildCover(){
+  const po=geoOut.attributes.position.array, pi=geoIn.attributes.position.array, ps=geoSide.attributes.position.array;
+  const yb=new Float32Array(NV), yi=new Float32Array(NV);
+  for(let k=0;k<NV;k++){const x=gx[k],z=gz[k];yb[k]=hb(x,z);yi[k]=hi(x,z);po[3*k]=pi[3*k]=x;po[3*k+2]=pi[3*k+2]=z;po[3*k+1]=yb[k];pi[3*k+1]=yi[k];}
+  bnd.forEach((v,k)=>{ps[6*k]=ps[6*k+3]=gx[v];ps[6*k+2]=ps[6*k+5]=gz[v];ps[6*k+1]=0;ps[6*k+4]=yb[v];});
+  [geoOut,geoIn,geoSide].forEach(g=>{g.attributes.position.needsUpdate=true;g.computeVertexNormals();g.computeBoundingSphere();});
+  mass=0;for(let j=0;j<NZ-1;j++)for(let i=0;i<NX-1;i++){const a=j*NX+i;mass+=Math.max(0,(yi[a]-yb[a]))*(xs[i+1]-xs[i])*(zs[j+1]-zs[j]);}
+  mass*=2.70e-3;
+  // slots, feet (built for exhaust on +X, mirrored by group scale)
+  slotsG.clear();feetG.clear();
+  const hgt=(a,b)=>Math.max(0.3,b-a);
+  const a=alpha();
+  for(let i=0;i<15;i++){const x=16+6*i,yl=hb(x,-D/2)+0.8,yh=-1.2;
+    slotsG.add(box(3,hgt(yl,yh),1,M.slot,x,(yl+yh)/2,-D/2+0.44));
+    const fz=-D/2+6.5,s=box(3,0.12,6.5,M.slot,x,hb(x,fz)-0.03,fz);s.rotation.x=-a;slotsG.add(s);}
+  for(let i=0;i<10;i++){const z=-79+3.5*i,yl=hb(W/2,z)+0.9,yh=-1.2;slotsG.add(box(1,hgt(yl,yh),2.2,M.slot,W/2-0.44,(yl+yh)/2,z));}
+  slotsG.scale.x=P.side;
+  for(const[x,z]of[[-126,-D/2+24],[126,-D/2+24],[-126,D/2-25],[126,D/2-25]]){const f=new THREE.Mesh(footGeo,M.rubber);f.position.set(x,hb(x,z)-0.5,z);f.rotation.x=-a;f.castShadow=true;feetG.add(f);}
+}
+
+/* ---------- cooling module (fans, ducts, fins, heat pipe), built for +X exhaust ---------- */
+const fans=[];
+function makeFan(outAng){
+  const g=new THREE.Group();
+  const plate=()=>{const sh=rrShape(FAN_S,FAN_S,6);const h=new THREE.Path();h.absarc(0,0,12,0,Math.PI*2,true);sh.holes.push(h);const geo=new THREE.ExtrudeGeometry(sh,{depth:0.25,bevelEnabled:false,curveSegments:28});geo.rotateX(-Math.PI/2);return new THREE.Mesh(geo,M.fan);};
+  const top=plate();top.position.y=FAN_H/2-0.25;const bot=plate();bot.position.y=-FAN_H/2;
+  const gap=1.1;const wall=new THREE.Mesh(new THREE.CylinderGeometry(21.6,21.6,FAN_H-0.5,56,1,true,outAng+gap/2,Math.PI*2-gap),M.fan);
+  const rotor=new THREE.Group();
+  rotor.add(new THREE.Mesh(new THREE.CylinderGeometry(7,7,FAN_H-0.7,28),M.blade));
+  const bl=new THREE.InstancedMesh(unitBox,M.blade,34),mm=new THREE.Matrix4(),q=new THREE.Quaternion();
+  for(let i=0;i<34;i++){const an=i/34*Math.PI*2;q.setFromAxisAngle(new THREE.Vector3(0,1,0),an+0.45);mm.compose(new THREE.Vector3(Math.sin(an)*14.5,0,Math.cos(an)*14.5),q,new THREE.Vector3(0.25,FAN_H-0.8,7.5));bl.setMatrixAt(i,mm);}
+  rotor.add(bl);
+  g.add(top,bot,wall,rotor);g.userData.rotor=rotor;
+  g.traverse(o=>{if(o.isMesh)o.castShadow=true;});
+  return g;
+}
+function wallAlong(x0,z0,x1,z1){
+  const L=Math.hypot(x1-x0,z1-z0),n=Math.max(1,Math.ceil(L/2)),ang=Math.atan2(z1-z0,x1-x0);
+  for(let i=0;i<n;i++){const xa=lerp(x0,x1,i/n),za=lerp(z0,z1,i/n),xb=lerp(x0,x1,(i+1)/n),zb=lerp(z0,z1,(i+1)/n),xm=(xa+xb)/2,zm=(za+zb)/2;
+    const fl=Math.max(floorIn(xa,za),floorIn(xb,zb),floorIn(xm,zm)),tp=yTop(zm);
+    const m=box(L/n+0.05,tp-fl,0.5,M.duct,xm,(tp+fl)/2,zm);m.rotation.y=-ang;coolG.add(m);}
+}
+function buildCooling(){
+  coolG.traverse(o=>{if(o.geometry&&o.geometry!==unitBox)o.geometry.dispose();});
+  coolG.clear();fans.length=0;
+  const a=alpha();
+  FANX.forEach((fx,i)=>{const f=makeFan(i===0?0:Math.PI/2);f.position.set(fx,yFanC(FZ),FZ);f.rotation.x=-a;coolG.add(f);fans.push(f);});
+  // SoC copper pedestal + thermal pad
+  const pf=floorIn(0,-62);coolG.add(box(22,-0.5-pf,22,M.cu,0,(pf-0.5)/2,-62),box(22,0.5,22,M.tpad,0,-0.25,-62));
+  // heat pipe
+  const hp=[[4,-52],[8,-43],[60,-42],[112,-42],[130,-47],[135,-60],[135,-79]].map(([x,z])=>new THREE.Vector3(x,floorIn(x,z)+1.1,z));
+  const tube=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hp,false,'catmullrom',0.2),80,1.1,10,false),M.cu);coolG.add(tube);
+  // fin stack in the thick side rim
+  const nF=42,fin=new THREE.InstancedMesh(unitBox,M.cu,nF),mm=new THREE.Matrix4(),q=new THREE.Quaternion();
+  for(let i=0;i<nF;i++){const z=-80+i;const b=floorIn(135,z)+2.2,t=-0.4;mm.compose(new THREE.Vector3(135.5,(b+t)/2,z),q,new THREE.Vector3(26,t-b,0.15));fin.setMatrixAt(i,mm);}
+  coolG.add(fin);
+  // collector duct walls (open-top view; a thin lid sits at fan-top level in reality)
+  wallAlong(12,-37.5,149,-37.5);wallAlong(12,-47,12,-37.5);wallAlong(105.5,-81,149,-81);
+  // intake plenum louvers: the three grey lines of the sketch
+  for(const z of[-96,-99.5,-103]){const m=box(228,0.3,3.2,M.duct,0,floorIn(0,z)+2.0,z);m.rotation.x=0.6;coolG.add(m);}
+  coolG.scale.x=P.side;
+}
+
+/* ---------- airflow particles ---------- */
+const rnd=a=>(Math.random()*2-1)*a;
+const cCold=new THREE.Color(0x46a3ff), cWarm=new THREE.Color(0xff9150), cHot=new THREE.Color(0xff3d61);
+let paths=[], parts=[];
+const NPP=5;
+const lineGeo=new THREE.BufferGeometry(), headGeo=new THREE.BufferGeometry();
+const spr=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');const g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'#fff');g.addColorStop(0.4,'rgba(255,255,255,.9)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c);})();
+const lines=new THREE.LineSegments(lineGeo,new THREE.LineBasicMaterial({vertexColors:true,transparent:true,opacity:0.95,depthWrite:false,toneMapped:false}));
+const heads=new THREE.Points(headGeo,new THREE.PointsMaterial({size:3.4,map:spr,vertexColors:true,transparent:true,depthWrite:false,toneMapped:false}));
+lines.renderOrder=heads.renderOrder=5;flowG.add(lines,heads);
+function stageCol(s,out){if(s<0.5)out.copy(cCold).lerp(cWarm,s/0.5);else out.copy(cWarm).lerp(cHot,(s-0.5)/0.5);return out;}
+function buildPaths(){
+  paths=[];
+  const cav=(x,z)=>floorIn(x,z)/2;
+  const slotY=x=>(hb(x,-D/2)+0.8-1.2)/2;
+  const finY=z=>(floorIn(135,z)+2.2-0.4)/2;
+  const ventY=z=>(hb(W/2,z)+0.9-1.2)/2;
+  const tail=(pts,st,fi,zv)=>{
+    const yC=yFanC(FZ);
+    if(fi===0){pts.push([FANX[0]+rnd(4),yC,-44.5],[60+rnd(12),(floorIn(60,-42)+yTop(-42))/2,-42+rnd(2)],[108,(floorIn(108,-42)+yTop(-42))/2,-42+rnd(1.5)]);st.push(.18,.22,.28);}
+    else{pts.push([FANX[1]+24,yC,FZ+rnd(6)]);st.push(.2);}
+    pts.push([117,finY(zv)+0.6,zv],[124,finY(zv),zv],[147,finY(zv),zv],[W/2+1,ventY(zv),zv],[W/2+26,ventY(zv)-2+rnd(2),zv+rnd(5)],[W/2+70,ventY(zv)-1+Math.random()*9,zv+rnd(18)]);
+    st.push(.34,.45,.95,1,1,1);
+  };
+  const spiral=(pts,st,fi,s0)=>{
+    const end=fi===0?Math.PI/2:0,fx=FANX[fi],yC=yFanC(FZ);
+    for(let k=0;k<9;k++){const t=k/8,R=6+14*t,an=end-(1-t)*Math.PI*2.2;pts.push([fx+R*Math.cos(an),yC,FZ+R*Math.sin(an)]);st.push(lerp(s0,s0+0.06,t));}
+  };
+  for(let i=0;i<72;i++){
+    const x0=14+Math.random()*90,fi=Math.abs(x0-FANX[0])<Math.abs(x0-FANX[1])?0:1,ys=slotY(x0),zv=-78+Math.random()*32;
+    const pts=[[x0+rnd(10),ys-4+rnd(1.5),-D/2-60],[x0+rnd(2),ys-1.5,-D/2-14],[x0,ys,-D/2+1],[x0+rnd(2),floorIn(x0,-99.5)+2,-99.5],[lerp(x0,FANX[fi],0.7),yFanC(FZ)-0.6,FZ-12]];
+    const st=[0,0,0,0,0.02];spiral(pts,st,fi,0.04);tail(pts,st,fi,zv);paths.push({pts,st});
+  }
+  for(let i=0;i<44;i++){
+    const x1=-110+Math.random()*118,z1=-25+Math.random()*75,fi=Math.random()<0.5?0:1,zv=-78+Math.random()*32,fx=FANX[fi];
+    const pts=[[x1,cav(x1,-99.5),-99.5],[x1+rnd(6),cav(x1,-70),-70],[x1*0.85+rnd(8),cav(x1,z1),z1],[x1*0.5+24+rnd(10),cav(x1*0.5,z1-16),z1-16+rnd(4)],[20+rnd(16),cav(20,-20),-22],[fx+rnd(6),(yTop(-36)+0)/2,-36],[fx+rnd(3),yFanC(FZ)+FAN_H/2+0.35,FZ+8]];
+    const st=[0.05,0.15,0.42,0.48,0.5,0.5,0.52];spiral(pts,st,fi,0.53);
+    // after spiral the stage continues rising; reuse tail and lift its early stages
+    const n0=pts.length;tail(pts,st,fi,zv);for(let k=n0;k<st.length;k++)st[k]=Math.max(st[k],0.56);
+    paths.push({pts,st});
+  }
+  const N=110,col=new THREE.Color();
+  paths.forEach(p=>{
+    const v=p.pts.map(([x,y,z])=>new THREE.Vector3(x*P.side,y,z));
+    const c=new THREE.CatmullRomCurve3(v,false,'catmullrom',0.35);
+    p.pos=c.getSpacedPoints(N-1);p.len=c.getLength();
+    p.col=p.pos.map((_,k)=>{const t=c.getUtoTmapping(k/(N-1))*(v.length-1),a=Math.floor(t),b=Math.min(a+1,v.length-1);return stageCol(lerp(p.st[a],p.st[b],t-a),col).clone();});
+    p.v=52+rnd(10);
+  });
+  parts=[];paths.forEach((p,pi)=>{for(let k=0;k<NPP;k++)parts.push({p:pi,u:(k+Math.random()*0.6)/NPP});});
+  lineGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(parts.length*6),3));
+  lineGeo.setAttribute('color',new THREE.BufferAttribute(new Float32Array(parts.length*6),3));
+  headGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(parts.length*3),3));
+  headGeo.setAttribute('color',new THREE.BufferAttribute(new Float32Array(parts.length*3),3));
+}
+function sample(p,u,out,oc){const f=clamp(u,0,1)*(p.pos.length-1),a=Math.floor(f),b=Math.min(a+1,p.pos.length-1),t=f-a;out.lerpVectors(p.pos[a],p.pos[b],t);if(oc)oc.copy(p.col[a]).lerp(p.col[b],t);}
+const vA=new THREE.Vector3(),vB=new THREE.Vector3(),cA=new THREE.Color(),cB=new THREE.Color();
+function stepFlow(dt){
+  const lp=lineGeo.attributes.position.array,lc=lineGeo.attributes.color.array,hp=headGeo.attributes.position.array,hc=headGeo.attributes.color.array;
+  parts.forEach((q,i)=>{const p=paths[q.p];q.u+=p.v*dt/p.len;if(q.u>1)q.u-=1;
+    sample(p,q.u,vA,cA);sample(p,q.u-8/p.len,vB,cB);
+    lp.set([vB.x,vB.y,vB.z,vA.x,vA.y,vA.z],i*6);lc.set([cB.r*0.35,cB.g*0.35,cB.b*0.35,cA.r,cA.g,cA.b],i*6);
+    hp.set([vA.x,vA.y,vA.z],i*3);hc.set([cA.r,cA.g,cA.b],i*3);});
+  lineGeo.attributes.position.needsUpdate=lineGeo.attributes.color.needsUpdate=headGeo.attributes.position.needsUpdate=headGeo.attributes.color.needsUpdate=true;
+  lineGeo.computeBoundingSphere();headGeo.computeBoundingSphere();
+}
+
+/* ---------- pose: tilt on desk, lid, exploded offsets ---------- */
+let ex=P.explode?1:0;
+function pose(){
+  const a=alpha();laptop.rotation.x=a;
+  const f=[[126,-D/2+24],[126,D/2-25]].map(([x,z])=>{const y=hb(x,z)-1;return y*Math.cos(a)-z*Math.sin(a);});
+  laptop.position.y=-Math.min(...f);
+  const e=sm(ex);
+  topG.position.y=e*46;intG.position.y=e*24;coolG.position.y=-e*22;coverG.position.y=-e*48;
+  lidG.position.copy(LID_PIV);lidG.position.y+=e*92;lidG.rotation.x=-P.lid*Math.PI/180;
+  flowG.visible=P.flow&&e<0.02;
+}
+
+/* ---------- camera views ---------- */
+const VIEWS={iso:[1,-0.55,0.95],front:[0,0.12,1],rear:[0,0.1,-1],left:[-1,0.08,0],right:[1,0.08,0],bottom:[0,-1,-0.055]};
+let tween=null,curView='iso';
+const bb=new THREE.Box3(),bt=new THREE.Box3();
+function viewFor(v){
+  const keep=ex;ex=P.explode?1:0;pose();laptop.updateMatrixWorld(true);
+  bb.makeEmpty();[topG,lidG,coverG].forEach(o=>bb.union(bt.setFromObject(o)));
+  ex=keep;pose();
+  const dir=new THREE.Vector3(...VIEWS[v]).normalize(),f=dir.clone().negate();
+  const right=new THREE.Vector3().crossVectors(f,new THREE.Vector3(0,1,0)).normalize(),up=new THREE.Vector3().crossVectors(right,f);
+  const c=bb.getCenter(new THREE.Vector3()),vf=camera.fov*Math.PI/180,tv=Math.tan(vf/2)*0.8,th=Math.tan(vf/2)*camera.aspect*0.9;
+  let d=0;
+  for(let i=0;i<8;i++){const p=new THREE.Vector3(i&1?bb.max.x:bb.min.x,i&2?bb.max.y:bb.min.y,i&4?bb.max.z:bb.min.z).sub(c);
+    const dz=p.dot(dir);d=Math.max(d,Math.abs(p.dot(right))/th+dz,Math.abs(p.dot(up))/tv+dz);}
+  const t=c.clone().addScaledVector(up,-0.12*d*Math.tan(vf/2));
+  return {p:t.clone().addScaledVector(dir,d),t};
+}
+function go(v,instant){
+  curView=v;document.querySelectorAll('#views button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));
+  const to=viewFor(v);
+  if(instant||reduce){camera.position.copy(to.p);controls.target.copy(to.t);controls.update();tween=null;return;}
+  tween={t:0,p0:camera.position.clone(),t0:controls.target.clone(),p1:to.p,t1:to.t};
+}
+
+/* ---------- profile drawing ---------- */
+function drawProfile(){
+  const s=$('#prof'),Wp=s.clientWidth,Hp=s.clientHeight;if(!Wp)return;
+  const k=4,narrow=Wp<520,m={l:narrow?16:96,r:narrow?16:110,t:30,b:46};
+  const sx=Math.min((Wp-m.l-m.r)/D,(Hp-m.t-m.b)/((ORIG-OLDPLATE+P.tr+1.6)*k)),sy=sx*k;
+  const ox=m.l+((Wp-m.l-m.r)-D*sx)/2,y0=m.t+(ORIG-OLDPLATE)*sy;
+  const X=z=>ox+(D/2-z)*sx,Y=y=>y0-y*sy,f=v=>v.toFixed(1);
+  const zz=[];for(let i=0;i<=160;i++)zz.push(D/2-D*i/160);
+  const sec=zz.map(z=>X(z).toFixed(1)+','+Y(hb(0,z)).toFixed(1)).join(' ');
+  const rim=zz.map(z=>X(z).toFixed(1)+','+Y(-T(z)).toFixed(1)).join(' ');
+  const fz=[ZF,FZ-FAN_S/2].map(z=>[z,floorIn(0,z)+CL]);
+  const fan=[[fz[0][0],fz[0][1]],[fz[1][0],fz[1][1]],[fz[1][0],fz[1][1]+FAN_H],[fz[0][0],fz[0][1]+FAN_H]].map(([z,y])=>X(z).toFixed(1)+','+Y(y).toFixed(1)).join(' ');
+  const ft=[[D/2-25],[-D/2+24]].map(([z])=>({z,y:-T(z)}));
+  const a=alpha(),deskL=[D/2+10,-D/2-10].map(z=>[X(z)]);
+  const tf=ORIG-OLDPLATE+P.tf,tr=ORIG-OLDPLATE+P.tr;
+  const sky='var(--skyd)';
+  let h=`<rect x="${X(D/2)}" y="${Y(ORIG-OLDPLATE)}" width="${D*sx}" height="${LIDH*sy}" rx="4" fill="color-mix(in srgb,var(--sky) 45%,transparent)"/>`+
+  `<rect x="${X(D/2)}" y="${Y(TOPC)}" width="${D*sx}" height="${TOPC*sy}" fill="color-mix(in srgb,var(--sky) 70%,transparent)"/>`+
+  `<polygon points="${X(D/2)},${Y(0)} ${sec} ${X(-D/2)},${Y(0)}" fill="${sky}" opacity="0.9"/>`+
+  `<polyline points="${rim}" fill="none" stroke="var(--ink)" stroke-width="1.4" stroke-dasharray="5 4"/>`+
+  `<line x1="${X(D/2)}" x2="${X(-D/2)}" y1="${Y(-OLDPLATE)}" y2="${Y(-OLDPLATE)}" stroke="var(--mute)" stroke-dasharray="2 3"/>`+
+  `<polygon points="${fan}" fill="#2b3138" stroke="#9fb1c2" stroke-width="1"/>`;
+  ft.forEach(o=>{h+=`<rect x="${X(o.z)-7.5*sx}" y="${Y(o.y)}" width="${15*sx}" height="${1*sy}" fill="#2a2f35"/>`;});
+  h+=`<line x1="${deskL[0][0]}" y1="${Y(-T(D/2+10)-1)}" x2="${deskL[1][0]}" y2="${Y(-T(-D/2-10)-1)}" stroke="var(--mute)" stroke-width="1.2"/>`;
+  if(!narrow){
+    h+=`<text x="${X(D/2)-10}" y="${Y(TOPC/2)}" text-anchor="end">ön ${f(tf)} mm</text>`+
+       `<text x="${X(-D/2)+10}" y="${Y(TOPC/2)}">arka ${f(tr)} mm</text>`+
+       `<text x="${X(-D/2)+10}" y="${Y(-OLDPLATE)+4}" fill="var(--mute)">eski alt yüzey</text>`+
+       `<text x="${X(-D/2)+10}" y="${Y(-P.tr)}">+${f(P.tr-OLDPLATE)} mm</text>`;
+  }
+  h+=`<text x="${X(RZ1)+6}" y="${Y(-T(RZ1))+30}">girinti ${f(P.d)} mm</text>`+
+     `<text x="${X((FZ))}" y="${Y(fz[0][1]+FAN_H)-10}" text-anchor="middle">fanlar</text>`+
+     `<text x="${X(0)}" y="${Y(-T(0)-1)+26}" text-anchor="middle">masa eğimi ${(a*180/Math.PI).toFixed(2)}°</text>`;
+  if(narrow)h+=`<text x="${X(D/2)}" y="${m.t-10}">ön ${f(tf)}</text><text x="${X(-D/2)}" y="${m.t-10}" text-anchor="end">arka ${f(tr)} mm</text>`;
+  s.innerHTML=h;
+}
+const roP=new ResizeObserver(drawProfile);roP.observe($('#profFig'));
+
+/* ---------- UI ---------- */
+const ui={tf:$('#tf'),tr:$('#tr'),dp:$('#dp'),lid:$('#lid')};
+function fill(el){const p=(el.value-el.min)/(el.max-el.min)*100;el.style.setProperty('--p',p+'%');}
+function readouts(lim){
+  const a=alpha(),fanAvail=T(ZF)-P.d-WALL,cv=z=>Math.max(0,T(z)-P.d-WALL).toFixed(1);
+  $('#rFront').textContent=(ORIG-OLDPLATE+P.tf).toFixed(1)+' mm';
+  $('#rRear').textContent=(ORIG-OLDPLATE+P.tr).toFixed(1)+' mm';
+  $('#rTilt').textContent=(a*180/Math.PI).toFixed(2)+'°';
+  const rf=$('#rFan');rf.textContent=fanAvail.toFixed(2)+' mm';rf.className=fanAvail>=NEED-1e-6?'ok':'bad';
+  $('#rCav').textContent=cv(70)+' / '+cv(0)+' / '+cv(-90)+' mm';
+  $('#rArea').textContent=Math.round((2*RHX)*(RZ1+D/2)/(W*D)*100)+' %';
+  $('#rMass').textContent='≈ '+Math.round(mass)+' g';
+  $('#tfO').textContent=P.tf.toFixed(1)+' mm';$('#trO').textContent=P.tr.toFixed(1)+' mm';
+  $('#dpO').textContent=P.d.toFixed(1)+' mm (en çok '+lim.dMax.toFixed(1)+')';$('#lidO').textContent=P.lid+'°';
+  const n=$('#note');n.textContent=lim.msg||('Ön kenarda taban eti '+(P.tf-P.d).toFixed(1)+' mm; fan önünde '+(fanAvail-NEED).toFixed(2)+' mm pay var.');n.className='note'+(lim.msg?' warn':'');
+}
+let pending=false;
+function apply(geom){
+  const lim=limits();
+  ui.tf.value=P.tf;ui.tr.value=P.tr;ui.dp.value=P.d;ui.lid.value=P.lid;Object.values(ui).forEach(fill);
+  if(geom){buildCover();buildCooling();buildPaths();stepFlow(0);drawProfile();}
+  pose();readouts(lim);
+  document.querySelectorAll('#side button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.s===P.side));
+  try{localStorage.setItem('cooling-cover-v1',JSON.stringify({tf:P.tf,tr:P.tr,d:P.d,lid:P.lid,side:P.side}));}catch(e){}
+}
+function schedule(){if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;apply(true);});}
+ui.tf.addEventListener('input',()=>{P.tf=+ui.tf.value;schedule();});
+ui.tr.addEventListener('input',()=>{P.tr=+ui.tr.value;schedule();});
+ui.dp.addEventListener('input',()=>{P.d=+ui.dp.value;schedule();});
+ui.lid.addEventListener('input',()=>{P.lid=+ui.lid.value;apply(false);});
+$('#side').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;P.side=+b.dataset.s;apply(true);});
+$('#views').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.v);});
+function setCover(m){P.cover=m;document.querySelectorAll('#coverMode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));
+  coverG.visible=m!=='hidden';const g=m==='ghost';M.cover.transparent=g;M.cover.opacity=g?0.22:1;M.cover.depthWrite=!g;M.cover.needsUpdate=true;
+  [outMesh,inMesh,sideMesh].forEach(o=>o.castShadow=!g);}
+$('#coverMode').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setCover(b.dataset.m);});
+$('#flow').checked=P.flow;$('#flow').addEventListener('change',e=>{P.flow=e.target.checked;pose();});
+$('#explode').addEventListener('change',e=>{P.explode=e.target.checked;go(curView);});
+$('#reset').addEventListener('click',()=>{Object.assign(P,{tf:DEF.tf,tr:DEF.tr,d:DEF.d,lid:DEF.lid,side:DEF.side});apply(true);go(curView);});
+
+/* ---------- loop ---------- */
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+const roS=new ResizeObserver(()=>{resize();});roS.observe(stage);
+resize();apply(true);setCover('solid');go('iso',true);
+const clock=new THREE.Clock();
+renderer.setAnimationLoop(()=>{
+  const dt=Math.min(clock.getDelta(),0.05);
+  const goal=P.explode?1:0;if(ex!==goal){ex=reduce?goal:clamp(ex+(goal>ex?1:-1)*dt*1.4,0,1);pose();}
+  if(tween){tween.t=Math.min(1,tween.t+dt/0.85);const e=sm(tween.t);camera.position.lerpVectors(tween.p0,tween.p1,e);controls.target.lerpVectors(tween.t0,tween.t1,e);if(tween.t>=1)tween=null;}
+  if(P.flow){fans.forEach(f=>f.userData.rotor.rotation.y+=dt*22);if(flowG.visible)stepFlow(dt);}
+  controls.update();renderer.render(scene,camera);
+});
+}
+</script>
+</body>
+</html>
