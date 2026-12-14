@@ -1,6 +1,6 @@
-name: Bug report (test build)
-description: Something broken in the One UI 9 test build for POCO X8 Pro
-title: "[bug] "
+name: Bug report (upstream klee test build)
+description: Historical Poco X8 Pro issue; use the lime template for Redmi 9T
+title: "[klee bug] "
 labels: ["bug"]
 body:
   - type: markdown

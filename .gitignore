@@ -1,0 +1,10 @@
+# Local build artifacts and secrets
+keys/
+*.img
+*.img.gz
+work/
+out/
+lime-probe-*/
+lime-logs-*/
+*.pyc
+__pycache__/

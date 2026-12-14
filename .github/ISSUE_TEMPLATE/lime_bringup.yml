@@ -1,0 +1,60 @@
+name: Redmi 9T (lime) bring-up report
+description: Boot result, logs or a fix for the One UI 9 DSU attempt on lime
+title: "[lime] "
+labels: ["lime"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This fork targets the **Redmi 9T (lime)**. Please do not paste Samsung
+        or Xiaomi firmware links. Logs are public: remove phone numbers, IMEI,
+        account names and Wi-Fi credentials before posting.
+  - type: input
+    id: build
+    attributes:
+      label: Image / build
+      description: Base firmware, image name, date, or "upstream klee o9-65 untouched"
+      placeholder: "One UI 9 A06 base, o9-lime-01"
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: Result
+      options:
+        - Boots to setup / usable
+        - Boots but major hardware is broken
+        - Samsung boot logo then black screen
+        - Boot loop / returns to crDroid
+        - DSU install itself failed
+        - Not tested yet
+    validations:
+      required: true
+  - type: input
+    id: crdroid
+    attributes:
+      label: crDroid / vendor
+      description: crDroid version, Android version, vendor API/VNDK from lime_probe.sh
+      placeholder: "crDroid 12 (Android 16), vendor API 31"
+    validations:
+      required: true
+  - type: textarea
+    id: probe
+    attributes:
+      label: Probe summary
+      description: Paste `summary.txt` from tools/lime_probe.sh
+      render: text
+  - type: textarea
+    id: logs
+    attributes:
+      label: Boot logs
+      description: Paste/attach pstore, dmesg or logcat_kernel from tools/lime_collect.sh
+  - type: textarea
+    id: changes
+    attributes:
+      label: What did you change?
+      description: Overlay/props/sepolicy/smali changes relative to the base
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else
