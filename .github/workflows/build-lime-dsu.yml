@@ -62,16 +62,20 @@ jobs:
           FW_ZIP=$(ls *.zip | head -1)
           echo "Firmware: $FW_ZIP ($(stat -c %s "$FW_ZIP") bytes)"
           # Extract AP tar from zip FIRST, then delete zip immediately
-          # AP tar is ~8.7GB, zip is ~6.9GB — must not coexist on a14GB runner
           unzip -o "$FW_ZIP" 'AP_*' -d ap/
           rm -f "$FW_ZIP"
-          AP_TAR=$(ls ap/AP_*.tar | head -1)
+          # AP file may be .tar or .tar.md5
+          AP_TAR=$(ls ap/AP_*.tar ap/AP_*.tar.md5 2>/dev/null | head -1)
+          if [ -z "$AP_TAR" ]; then
+            echo "ERROR: No AP tar found"; ls -la ap/; exit 1
+          fi
           echo "AP tar: $AP_TAR ($(stat -c %s "$AP_TAR") bytes)"
           df -h /
           # List system-related images in AP tar
           tar -tf "$AP_TAR" | grep -E '(system|product)' | head -20
           # Extract only system-related images, then delete AP tar
-          tar -xf "$AP_TAR" -C . --wildcards 'system*.img' 'product*.img' 2>/dev/null || true
+          tar -xf "$AP_TAR" -C . --wildcards 'system*.img' 'product*.img' 2>/dev/null || \
+          tar -xf "$AP_TAR" -C . system.img system_ext.img product.img 2>/dev/null || true
           rm -f "$AP_TAR"
           rm -rf ap/
           ls -lh *.img 2>/dev/null || echo "No .img files found"
@@ -81,26 +85,36 @@ jobs:
         run: |
           cd work
           mkdir -p root_tree
-          # Find system image (could be .img, .img.lz4, or ext4)
+          # Samsung system.img root = contents of /system (bin/, framework/, etc.)
+          # DSU image needs them under root_tree/system/
           SYS_IMG=$(ls system.img system.img.lz4 2>/dev/null | head -1)
           if [ -z "$SYS_IMG" ]; then
             echo "ERROR: No system.img found"
             ls -la
             exit 1
           fi
-          # Decompress lz4 if needed
           if [[ "$SYS_IMG" == *.lz4 ]]; then
             lz4 -d "$SYS_IMG" system_dec.img
             SYS_IMG="system_dec.img"
           fi
           echo "System image: $SYS_IMG ($(stat -c %s "$SYS_IMG") bytes)"
-          # Mount and copy
-          mkdir -p /tmp/mnt_sys
-          sudo mount -o loop,ro "$SYS_IMG" /tmp/mnt_sys
-          sudo cp -a /tmp/mnt_sys/. root_tree/
-          sudo umount /tmp/mnt_sys
+          # Detect filesystem type
+          FS_TYPE=$(blkid -o value -s TYPE "$SYS_IMG" 2>/dev/null || echo "unknown")
+          echo "Filesystem: $FS_TYPE"
+          # Mount and copy to root_tree/system/
+          mkdir -p /tmp/mnt_sys root_tree/system
+          if sudo mount -o loop,ro "$SYS_IMG" /tmp/mnt_sys 2>/dev/null; then
+            sudo cp -a /tmp/mnt_sys/. root_tree/system/
+            sudo umount /tmp/mnt_sys
+          else
+            echo "Mount failed, trying debugfs extraction..."
+            # ext4: use debugfs to extract
+            debugfs -R "rdump / root_tree/system" "$SYS_IMG" 2>/dev/null || {
+              echo "ERROR: cannot extract system.img"; exit 1;
+            }
+          fi
           rm -f "$SYS_IMG"
-          # Also extract system_ext and product if present
+          # system_ext and product
           for part in system_ext product; do
             PART_IMG=$(ls ${part}.img ${part}.img.lz4 2>/dev/null | head -1)
             if [ -n "$PART_IMG" ]; then
@@ -108,16 +122,20 @@ jobs:
                 lz4 -d "$PART_IMG" ${part}_dec.img
                 PART_IMG="${part}_dec.img"
               fi
+              echo "$part image: $PART_IMG ($(stat -c %s "$PART_IMG") bytes)"
               mkdir -p /tmp/mnt_$part root_tree/$part
-              sudo mount -o loop,ro "$PART_IMG" /tmp/mnt_$part
-              sudo cp -a /tmp/mnt_$part/. root_tree/$part/
-              sudo umount /tmp/mnt_$part
+              if sudo mount -o loop,ro "$PART_IMG" /tmp/mnt_$part 2>/dev/null; then
+                sudo cp -a /tmp/mnt_$part/. root_tree/$part/
+                sudo umount /tmp/mnt_$part
+              else
+                debugfs -R "rdump / root_tree/$part" "$PART_IMG" 2>/dev/null || true
+              fi
               rm -f "$PART_IMG"
             fi
           done
           echo "=== root_tree ==="
           ls root_tree/
-          echo "=== system ==="
+          echo "=== root_tree/system (first 20) ==="
           ls root_tree/system/ | head -20
           df -h /
 
