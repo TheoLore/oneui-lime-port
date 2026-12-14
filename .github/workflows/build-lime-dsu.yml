@@ -127,13 +127,13 @@ jobs:
           fi
           if [ ! -s file_contexts ]; then
             echo "Generating minimal file_contexts"
-            cat > file_contexts << 'FC'
-/system(/.*)?          u:object_r:system_file:s0
-/system_ext(/.*)?      u:object_r:system_file:s0
-/product(/.*)?         u:object_r:system_file:s0
-/vendor(/.*)?          u:object_r:vendor_file:s0
-/data(/.*)?            u:object_r:system_data_file:s0
-FC
+            printf '%s\n' \
+              '/system(/.*)?          u:object_r:system_file:s0' \
+              '/system_ext(/.*)?      u:object_r:system_file:s0' \
+              '/product(/.*)?         u:object_r:system_file:s0' \
+              '/vendor(/.*)?          u:object_r:vendor_file:s0' \
+              '/data(/.*)?            u:object_r:system_data_file:s0' \
+              > file_contexts
           fi
           wc -l file_contexts
           head -5 file_contexts
@@ -185,17 +185,17 @@ FC
           # GitHub release assets:2GB max per file. Split at 1.9GB.
           split -b 1900m -d -a 2 system.img part_
           ls -lh part_*
-          cat > reassemble.sh << 'EOF'
-          #!/bin/bash
-          set -e
-          cd "$(dirname "$0")"
-          echo "Reassembling system.img..."
-          cat part_* > system.img
-          sha256sum -c system.img.sha256
-          echo ""
-          echo "Done. Install on the Redmi 9T with:"
-          echo "  ADB_SERIAL=<serial> tools/lime_dsu_install.sh system.img"
-          EOF
+          printf '%s\n' \
+            '#!/bin/bash' \
+            'set -e' \
+            'cd "$(dirname "$0")"' \
+            'echo "Reassembling system.img..."' \
+            'cat part_* > system.img' \
+            'sha256sum -c system.img.sha256' \
+            'echo ""' \
+            'echo "Done. Install on the Redmi 9T with:"' \
+            'echo "  ADB_SERIAL=<serial> tools/lime_dsu_install.sh system.img"' \
+            > reassemble.sh
           chmod +x reassemble.sh
           # Clean up to stay within artifact limits
           rm -f system.img avb_key.pem
