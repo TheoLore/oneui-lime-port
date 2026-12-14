@@ -181,6 +181,8 @@ jobs:
           ls root_tree/
           echo "=== root_tree/system (first 20) ==="
           ls root_tree/system/ | head -20
+          # Fix ownership: sudo cp -a preserved root:root, but mkfs.erofs runs as runner
+          sudo chown -R runner:runner root_tree/
           df -h /
 
       - name: Prepare file_contexts
