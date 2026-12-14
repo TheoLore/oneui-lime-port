@@ -32,8 +32,12 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y erofs-utils android-sdk-libsparse-utils openssl lz4
-          pip3 install --user samloader
+          # samloader-rs (Samsung firmware downloader) — not on PyPI
+          curl -sL -o /tmp/samloader.zip "https://github.com/topjohnwu/samloader-rs/releases/download/2.2.0/samloader-v2.2.0-linux-x86_64.zip"
+          unzip -o /tmp/samloader.zip -d "$HOME/.local/bin"
+          chmod +x "$HOME/.local/bin/samloader"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          samloader --version
 
       - name: Check initial disk space
         run: df -h / && echo "---"
