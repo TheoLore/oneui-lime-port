@@ -1,0 +1,242 @@
+name: Build One UI 9 DSU image for Redmi 9T (lime)
+
+on:
+  workflow_dispatch:
+    inputs:
+      samsung_model:
+        description: 'Samsung base model'
+        required: false
+        default: 'SM-A066B'
+      samsung_region:
+        description: 'Samsung CSC region'
+        required: false
+        default: 'INS'
+      dsu_userdata_size:
+        description: 'DSU userdata size in bytes'
+        required: false
+        default: '8589934592'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y erofs-utils android-sdk-libsparse-utils openssl lz4
+          pip3 install --user samloader
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Check initial disk space
+        run: df -h / && echo "---"
+
+      - name: Download Samsung firmware
+        env:
+          MODEL: ${{ github.event.inputs.samsung_model }}
+          REGION: ${{ github.event.inputs.samsung_region }}
+        run: |
+          mkdir -p work
+          samloader -m "$MODEL" -r "$REGION" check-update | tee work/version.txt
+          VERSION=$(cat work/version.txt)
+          echo "Downloading: $VERSION"
+          samloader -m "$MODEL" -r "$REGION" -v "$VERSION" -d work -j 4
+          ls -lh work/*.zip
+          df -h /
+
+      - name: Extract system.img from firmware
+        run: |
+          cd work
+          FW_ZIP=$(ls *.zip | head -1)
+          echo "Firmware: $FW_ZIP"
+          # Extract AP tar from zip (contains system.img)
+          unzip -o "$FW_ZIP" 'AP_*' -d ap/
+          AP_TAR=$(ls ap/AP_*.tar | head -1)
+          echo "AP tar: $AP_TAR"
+          # Extract only system-related images from AP tar
+          tar -tf "$AP_TAR" | grep -E '(system|product)' | head -20
+          tar -xf "$AP_TAR" -C . --wildcards 'system*.img' 'product*.img' 2>/dev/null || true
+          ls -lh *.img 2>/dev/null || echo "No .img files found"
+          # Delete zip and ap tar immediately to free space
+          rm -f "$FW_ZIP"
+          rm -rf ap/
+          df -h /
+
+      - name: Convert to EROFS root tree
+        run: |
+          cd work
+          mkdir -p root_tree
+          # Find system image (could be .img, .img.lz4, or ext4)
+          SYS_IMG=$(ls system.img system.img.lz4 2>/dev/null | head -1)
+          if [ -z "$SYS_IMG" ]; then
+            echo "ERROR: No system.img found"
+            ls -la
+            exit 1
+          fi
+          # Decompress lz4 if needed
+          if [[ "$SYS_IMG" == *.lz4 ]]; then
+            lz4 -d "$SYS_IMG" system_dec.img
+            SYS_IMG="system_dec.img"
+          fi
+          echo "System image: $SYS_IMG ($(stat -c %s "$SYS_IMG") bytes)"
+          # Mount and copy
+          mkdir -p /tmp/mnt_sys
+          sudo mount -o loop,ro "$SYS_IMG" /tmp/mnt_sys
+          sudo cp -a /tmp/mnt_sys/. root_tree/
+          sudo umount /tmp/mnt_sys
+          rm -f "$SYS_IMG"
+          # Also extract system_ext and product if present
+          for part in system_ext product; do
+            PART_IMG=$(ls ${part}.img ${part}.img.lz4 2>/dev/null | head -1)
+            if [ -n "$PART_IMG" ]; then
+              if [[ "$PART_IMG" == *.lz4 ]]; then
+                lz4 -d "$PART_IMG" ${part}_dec.img
+                PART_IMG="${part}_dec.img"
+              fi
+              mkdir -p /tmp/mnt_$part root_tree/$part
+              sudo mount -o loop,ro "$PART_IMG" /tmp/mnt_$part
+              sudo cp -a /tmp/mnt_$part/. root_tree/$part/
+              sudo umount /tmp/mnt_$part
+              rm -f "$PART_IMG"
+            fi
+          done
+          echo "=== root_tree ==="
+          ls root_tree/
+          echo "=== system ==="
+          ls root_tree/system/ | head -20
+          df -h /
+
+      - name: Prepare file_contexts
+        run: |
+          cd work
+          # Try to get SELinux file_contexts from the system tree
+          if [ -f root_tree/system/etc/selinux/plat_file_contexts ]; then
+            cp root_tree/system/etc/selinux/plat_file_contexts file_contexts
+            echo "Used plat_file_contexts from system"
+          elif [ -f root_tree/system/etc/selinux/plat_sepolicy.cil ]; then
+            # Generate from CIL (basic)
+            grep -oP '\(filecon\s+"[^"]+"\s+\S+\s+\S+\s+"[^"]+"\)' root_tree/system/etc/selinux/plat_sepolicy.cil 2>/dev/null | \
+              sed 's/(filecon\s*"\([^"]*\)"\s*\(\S*\)\s*\(\S*\)\s*"\([^"]*\)"/\1 \2 \3 \4/' > file_contexts || true
+          fi
+          if [ ! -s file_contexts ]; then
+            echo "Generating minimal file_contexts"
+            cat > file_contexts << 'FC'
+/system(/.*)?          u:object_r:system_file:s0
+/system_ext(/.*)?      u:object_r:system_file:s0
+/product(/.*)?         u:object_r:system_file:s0
+/vendor(/.*)?          u:object_r:vendor_file:s0
+/data(/.*)?            u:object_r:system_data_file:s0
+FC
+          fi
+          wc -l file_contexts
+          head -5 file_contexts
+
+      - name: Build EROFS system.img
+        run: |
+          cd work
+          # Check mkfs.erofs capabilities
+          if mkfs.erofs --help 2>&1 | grep -q -- '--file-contexts'; then
+            FC_ARG="--file-contexts=file_contexts"
+            echo "mkfs.erofs supports --file-contexts"
+          else
+            FC_ARG=""
+            echo "WARNING: mkfs.erofs without --file-contexts (unlabeled image)"
+          fi
+
+          echo "Building EROFS image..."
+          mkfs.erofs -zlz4hc,9 --all-root $FC_ARG --mount-point=/ -T 1640995200 system.img root_tree/
+          ls -lh system.img
+          SIZE=$(stat -c %s system.img)
+
+          # Delete root tree to free space
+          rm -rf root_tree/
+          df -h /
+
+          # Add AVB footer
+          PART_SIZE=$(( (SIZE + SIZE / 100 + 16 * 1024 * 1024 + 4095) / 4096 * 4096 ))
+          openssl genrsa -out avb_key.pem 4096 2>/dev/null
+          echo "Adding AVB footer (partition size: $PART_SIZE)..."
+          avbtool add_hashtree_footer \
+            --image system.img \
+            --partition_name system \
+            --partition_size "$PART_SIZE" \
+            --hash_algorithm sha256 \
+            --algorithm SHA256_RSA4096 \
+            --key avb_key.pem \
+            --do_not_generate_fec \
+            --prop "com.android.build.system.os_version:17"
+
+          avbtool verify_image --image system.img | tail -1
+          FINAL_SIZE=$(stat -c %s system.img)
+          echo "Final size: $FINAL_SIZE bytes"
+          sha256sum system.img > system.img.sha256
+          df -h /
+
+      - name: Split for release upload
+        run: |
+          cd work
+          # GitHub release assets:2GB max per file. Split at 1.9GB.
+          split -b 1900m -d -a 2 system.img part_
+          ls -lh part_*
+          cat > reassemble.sh << 'EOF'
+          #!/bin/bash
+          set -e
+          cd "$(dirname "$0")"
+          echo "Reassembling system.img..."
+          cat part_* > system.img
+          sha256sum -c system.img.sha256
+          echo ""
+          echo "Done. Install on the Redmi 9T with:"
+          echo "  ADB_SERIAL=<serial> tools/lime_dsu_install.sh system.img"
+          EOF
+          chmod +x reassemble.sh
+          # Clean up to stay within artifact limits
+          rm -f system.img avb_key.pem
+          ls -lh
+
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: lime-oneui9-${{ github.run_number }}
+          name: One UI 9 DSU for Redmi 9T (lime) - Build ${{ github.run_number }}
+          body: |
+            ## One UI 9 DSU image for Redmi 9T (lime)
+
+            **Base:** Samsung ${{ github.event.inputs.samsung_model }} (${{ github.event.inputs.samsung_region }}) One UI 9
+            **Build:** #${{ github.run_number }}
+            **DSU userdata:** ${{ github.event.inputs.dsu_userdata_size }} bytes
+
+            ### Install (DSU only — does NOT flash or modify your ROM)
+            1. Download all files from this release
+            2. Run `./reassemble.sh` to reconstruct `system.img`
+            3. On Redmi 9T: enable Wireless debugging, connect via ADB
+            4. Run: `ADB_SERIAL=<serial> tools/lime_dsu_install.sh system.img`
+            5. Reboot via the "Dynamic System" notification
+
+            ### Safety
+            - **DSU only** — your crDroid installation is untouched
+            - If One UI fails to boot, the phone returns to crDroid
+            - After a failed boot: `tools/lime_collect.sh` saves logs
+
+            ### Known limitations (first build)
+            - Untested on physical hardware
+            - Camera, audio, fingerprint, RIL likely broken (Qualcomm vs Samsung)
+            - Framework patches for lime not yet applied
+            - Expect boot issues; this is build #1 of the bring-up
+
+            ### Files
+            - `part_*` — split system image
+            - `reassemble.sh` — reassembly script
+            - `system.img.sha256` — integrity check
+          files: |
+            work/part_*
+            work/reassemble.sh
+            work/system.img.sha256
+          prerelease: true
