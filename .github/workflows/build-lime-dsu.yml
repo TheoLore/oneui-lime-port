@@ -49,10 +49,10 @@ jobs:
           REGION: ${{ github.event.inputs.samsung_region }}
         run: |
           mkdir -p work
-          samloader -m "$MODEL" -r "$REGION" check-update | tee work/version.txt
+          samloader check-update -m "$MODEL" -r "$REGION" | tee work/version.txt
           VERSION=$(cat work/version.txt)
           echo "Downloading: $VERSION"
-          samloader -m "$MODEL" -r "$REGION" -v "$VERSION" -d work -j 4
+          samloader download -m "$MODEL" -r "$REGION" -v "$VERSION" -d work -j 4
           ls -lh work/*.zip
           df -h /
 
@@ -60,18 +60,21 @@ jobs:
         run: |
           cd work
           FW_ZIP=$(ls *.zip | head -1)
-          echo "Firmware: $FW_ZIP"
-          # Extract AP tar from zip (contains system.img)
+          echo "Firmware: $FW_ZIP ($(stat -c %s "$FW_ZIP") bytes)"
+          # Extract AP tar from zip FIRST, then delete zip immediately
+          # AP tar is ~8.7GB, zip is ~6.9GB — must not coexist on a14GB runner
           unzip -o "$FW_ZIP" 'AP_*' -d ap/
-          AP_TAR=$(ls ap/AP_*.tar | head -1)
-          echo "AP tar: $AP_TAR"
-          # Extract only system-related images from AP tar
-          tar -tf "$AP_TAR" | grep -E '(system|product)' | head -20
-          tar -xf "$AP_TAR" -C . --wildcards 'system*.img' 'product*.img' 2>/dev/null || true
-          ls -lh *.img 2>/dev/null || echo "No .img files found"
-          # Delete zip and ap tar immediately to free space
           rm -f "$FW_ZIP"
+          AP_TAR=$(ls ap/AP_*.tar | head -1)
+          echo "AP tar: $AP_TAR ($(stat -c %s "$AP_TAR") bytes)"
+          df -h /
+          # List system-related images in AP tar
+          tar -tf "$AP_TAR" | grep -E '(system|product)' | head -20
+          # Extract only system-related images, then delete AP tar
+          tar -xf "$AP_TAR" -C . --wildcards 'system*.img' 'product*.img' 2>/dev/null || true
+          rm -f "$AP_TAR"
           rm -rf ap/
+          ls -lh *.img 2>/dev/null || echo "No .img files found"
           df -h /
 
       - name: Convert to EROFS root tree
