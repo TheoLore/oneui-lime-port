@@ -61,23 +61,60 @@ jobs:
           cd work
           FW_ZIP=$(ls *.zip | head -1)
           echo "Firmware: $FW_ZIP ($(stat -c %s "$FW_ZIP") bytes)"
-          # Extract AP tar from zip FIRST, then delete zip immediately
           unzip -o "$FW_ZIP" 'AP_*' -d ap/
           rm -f "$FW_ZIP"
-          # AP file may be .tar or .tar.md5
           AP_TAR=$(ls ap/AP_*.tar ap/AP_*.tar.md5 2>/dev/null | head -1)
           if [ -z "$AP_TAR" ]; then
             echo "ERROR: No AP tar found"; ls -la ap/; exit 1
           fi
           echo "AP tar: $AP_TAR ($(stat -c %s "$AP_TAR") bytes)"
           df -h /
-          # List system-related images in AP tar
-          tar -tf "$AP_TAR" | grep -E '(system|product)' | head -20
-          # Extract only system-related images, then delete AP tar
-          tar -xf "$AP_TAR" -C . --wildcards 'system*.img' 'product*.img' 2>/dev/null || \
-          tar -xf "$AP_TAR" -C . system.img system_ext.img product.img 2>/dev/null || true
+          # List ALL files in AP tar to understand its structure
+          echo "=== AP tar contents ==="
+          tar -tf "$AP_TAR" | head -50
+          echo "=== looking for system/super/product ==="
+          tar -tf "$AP_TAR" | grep -iE '(system|super|product)' || echo "(none found)"
+          # Try extracting individual system images first
+          tar -xf "$AP_TAR" -C . --wildcards 'system.img*' 'system_ext.img*' 'product.img*' 2>/dev/null || true
+          # If no system.img, extract super.img and unpack it
+          if [ ! -f system.img ] && [ ! -f system.img.lz4 ]; then
+            echo "No system.img in AP tar, trying super.img..."
+            tar -xf "$AP_TAR" -C . --wildcards 'super.img*' 2>/dev/null || true
+            if [ -f super.img.lz4 ]; then
+              echo "Decompressing super.img.lz4..."
+              lz4 -d super.img.lz4 super.img
+              rm -f super.img.lz4
+            fi
+            if [ -f super.img ]; then
+              echo "Unpacking super.img to get system.img..."
+              # Convert sparse super if needed
+              if file super.img | grep -q sparse; then
+                simg2img super.img super_raw.img
+                mv super_raw.img super.img
+              fi
+              lpunpack super.img unpacked/ 2>/dev/null || {
+                echo "lpunpack failed, trying lpmake approach..."
+                # List super contents
+                lpdump super.img 2>/dev/null | head -40
+              }
+              if [ -d unpacked ]; then
+                ls -lh unpacked/
+                for f in unpacked/system.img unpacked/system_a.img; do
+                  [ -f "$f" ] && cp "$f" system.img && break
+                done
+                for f in unpacked/system_ext.img unpacked/system_ext_a.img; do
+                  [ -f "$f" ] && cp "$f" system_ext.img && break
+                done
+                for f in unpacked/product.img unpacked/product_a.img; do
+                  [ -f "$f" ] && cp "$f" product.img && break
+                done
+                rm -rf unpacked/ super.img
+              fi
+            fi
+          fi
           rm -f "$AP_TAR"
           rm -rf ap/
+          echo "=== extracted images ==="
           ls -lh *.img 2>/dev/null || echo "No .img files found"
           df -h /
 
