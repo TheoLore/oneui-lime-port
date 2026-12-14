@@ -32,13 +32,18 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y erofs-utils android-sdk-libsparse-utils openssl lz4
-          # samloader-rs (Samsung firmware downloader) — not on PyPI
+          # Python lpunpack for extracting partitions from super.img
           mkdir -p "$HOME/.local/bin"
+          curl -sL -o "$HOME/.local/bin/lpunpack.py" \
+            "https://raw.githubusercontent.com/unix3dgforce/lpunpack/master/lpunpack.py"
+          chmod +x "$HOME/.local/bin/lpunpack.py"
+          # samloader-rs (Samsung firmware downloader) — not on PyPI
           curl -sL -o /tmp/samloader.zip "https://github.com/topjohnwu/samloader-rs/releases/download/2.2.0/samloader-v2.2.0-linux-x86_64.zip"
           unzip -o /tmp/samloader.zip -d "$HOME/.local/bin"
           chmod +x "$HOME/.local/bin/samloader"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           samloader --version
+          python3 "$HOME/.local/bin/lpunpack.py" --help 2>&1 | head -5 || echo "lpunpack.py check failed"
 
       - name: Check initial disk space
         run: df -h / && echo "---"
@@ -89,13 +94,15 @@ jobs:
               echo "Unpacking super.img to get system.img..."
               # Convert sparse super if needed
               if file super.img | grep -q sparse; then
+                echo "Converting sparse to raw..."
                 simg2img super.img super_raw.img
                 mv super_raw.img super.img
               fi
-              lpunpack super.img unpacked/ 2>/dev/null || {
-                echo "lpunpack failed, trying lpmake approach..."
-                # List super contents
-                lpdump super.img 2>/dev/null | head -40
+              # Use Python lpunpack
+              python3 "$HOME/.local/bin/lpunpack.py" super.img unpacked/ 2>&1 || {
+                echo "lpunpack failed, listing super contents..."
+                lpdump super.img 2>/dev/null | head -40 || true
+                exit 1
               }
               if [ -d unpacked ]; then
                 ls -lh unpacked/
