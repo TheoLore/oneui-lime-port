@@ -37,6 +37,14 @@ jobs:
           curl -sL -o "$HOME/.local/bin/lpunpack.py" \
             "https://raw.githubusercontent.com/unix3dgforce/lpunpack/master/lpunpack.py"
           chmod +x "$HOME/.local/bin/lpunpack.py"
+          # avbtool (AOSP Python script for AVB signing)
+          curl -sL "https://android.googlesource.com/platform/external/avb/+/refs/heads/main/avbtool.py?format=TEXT" | base64 -d > "$HOME/.local/bin/avbtool"
+          if head -1 "$HOME/.local/bin/avbtool" | grep -q python; then
+            chmod +x "$HOME/.local/bin/avbtool"
+          else
+            echo "ERROR: avbtool download failed"; head -3 "$HOME/.local/bin/avbtool"; exit 1
+          fi
+          python3 "$HOME/.local/bin/avbtool" version
           # samloader-rs (Samsung firmware downloader) — not on PyPI
           curl -sL -o /tmp/samloader.zip "https://github.com/topjohnwu/samloader-rs/releases/download/2.2.0/samloader-v2.2.0-linux-x86_64.zip"
           unzip -o /tmp/samloader.zip -d "$HOME/.local/bin"
